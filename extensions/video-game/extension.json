@@ -4,7 +4,7 @@
   "sourceRepository": "https://github.com/CrosswiredStudios/CSweet.Agent.CreativeDirector.VideoGame",
   "sourcePath": "extensions/video-game",
   "files": {
-    "VideoGameAgentKit.cs": "d6660e11c8a93b8eb33696f9d4bad777b641ed564c38039d0806353ab10d75fa",
+    "VideoGameAgentKit.cs": "f7ec7bdc4ce5d0857cfed3e878f5b1ddb42b7f0c65dfe543d8bd5dd49b57ef02",
     "README.md": "5ef8c9f4e3581c337fdb0eb43d604e1e0cb484dc46c64dbfdad281d6b4750424"
   },
   "localAdaptations": [
