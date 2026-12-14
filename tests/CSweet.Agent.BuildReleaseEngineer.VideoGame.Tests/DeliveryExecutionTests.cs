@@ -7,6 +7,45 @@ namespace CSweet.Agent.BuildReleaseEngineer.VideoGame.Tests;
 public sealed class DeliveryExecutionTests
 {
     [Theory, Trait("Category", "AgentHarness")]
+    [InlineData("vite", true)]
+    [InlineData("unknown", false)]
+    [InlineData("missing", false)]
+    [InlineData("paused", false)]
+    public async Task PlanningAssessmentProposesOnceAcrossRestart(string scenario, bool expected)
+    {
+        var request = new AssessProjectPipeline(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid())
+            { BuildTerms = scenario == "unknown" ? [] : ["vite"] };
+        var config = JsonSerializer.SerializeToElement(new { });
+        var adapter = new EligibleToolchainAdapter(new(Guid.NewGuid(), "node", 1, "Node", "node", "1", "digest",
+            [new("vite.static.v1", ["build"], ["web"], config, [], [])], config, config, [], ["live-web"], DateTimeOffset.UtcNow),
+            new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "web", "image", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), true));
+        var proposals = new List<PipelineDefinition>();
+        var runtime = new AgentTestRuntime()
+            .RegisterCapability<ReadProjectPipeline, ProjectPipelineSnapshot>(ProjectPipelineCapabilities.Read, (read, _) =>
+                Task.FromResult(new ProjectPipelineSnapshot(read.WorkstreamId, proposals, [], null, null, null, 0)
+                { Readiness = new(request.RepositoryId, scenario == "paused" ? "Paused" : "Assessing", "", null, request.AssessmentId) }))
+            .RegisterCapability<ReadToolchainCatalogV2Request, IReadOnlyList<EligibleToolchainAdapter>>(
+                DeliveryEvidenceCapabilityNames.ToolchainCatalogReadV2, (_, _) =>
+                    Task.FromResult<IReadOnlyList<EligibleToolchainAdapter>>(scenario == "missing" ? [] : [adapter]))
+            .RegisterCapability<ProposeProjectPipeline, PipelineDefinition>(ProjectPipelineCapabilities.Propose, (p, _) =>
+            {
+                Assert.Equal(request.AssessmentId, p.AssessmentId);
+                Assert.Equal(request.RepositoryId, p.RepositoryId);
+                Assert.Equal("dist", p.WebRoot);
+                Assert.Equal("vite.static.v1", p.Build.RecipeKey);
+                proposals.Add(new(p.RepositoryId, 1, "Proposed", p.Build, p.WebRoot));
+                return Task.FromResult(proposals.Single());
+            });
+        for (var i = 0; i < 2; i++)
+        {
+            var host = new CSweet.Agent.Testing.AgentTestHost(new SpecialistAgent(), runtime);
+            var result = await host.ExecuteCapabilityAsync(ProjectPipelineCapabilities.Assess, request);
+            Assert.True(result.Succeeded, result.Error);
+        }
+        Assert.Equal(expected ? 1 : 0, proposals.Count);
+    }
+
+    [Theory, Trait("Category", "AgentHarness")]
     [InlineData(false)]
     [InlineData(false, 1)]
     [InlineData(true)]

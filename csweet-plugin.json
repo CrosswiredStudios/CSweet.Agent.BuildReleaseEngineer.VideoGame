@@ -15,7 +15,7 @@
   },
   "id": "com.csweet.video-game-build-release-engineer",
   "name": "Avery Coleman",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "publisher": {
     "id": "com.csweet",
     "name": "C-Sweet"
@@ -34,6 +34,44 @@
     "maximumVersion": "2.x"
   },
   "provides": [
+    {
+      "name": "work.pipeline.assess.v1",
+      "description": "Assess certified project builds and propose a compatible recipe for explicit owner approval.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "workstreamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buildTerms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "workstreamId",
+          "repositoryId",
+          "assessmentId"
+        ]
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "executionTimeoutSeconds": 120,
+      "idempotency": "work-item",
+      "riskClass": "standard"
+    },
     {
       "name": "work.execution.run",
       "description": "Execute the authoritative task or delivery-plan scope with exact revision evidence and independent QA.",
@@ -292,6 +330,7 @@
     }
   ],
   "requires": [
+    {"name": "platform.toolchain.catalog.read.v2", "scope": "organization", "purpose": "Check certified build compatibility.", "modelVisible": false},
       {"name": "platform.pipeline.propose.v1", "scope": "organization", "purpose": "Propose a reviewed certified pipeline for an assigned repository.", "modelVisible": false},
       {"name": "platform.pipeline.read.v1", "scope": "organization", "purpose": "Check current pipeline and deployment evidence in assigned projects.", "modelVisible": false},
     {

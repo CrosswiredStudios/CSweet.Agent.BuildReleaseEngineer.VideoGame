@@ -55,7 +55,7 @@ Model token settings default to 256,000 context-window tokens (maxContextWindowT
 
 SDK 3.65.0 dispatches authenticated delegation before specialist conversation fallback. The manifest requests delegation, work tracking, directory and conversation reads, personal commitments and model interpretation. These declarations require reviewed grants; existing resource permissions and approval rules still apply. The shared SDK owns coordinator reporting and wake recovery.
 
-## Execution contract (3.2.0)
+## Execution contract (3.3.0)
 
 Execution uses one `work.execution.run` capability and `WorkExecutionAssignment` from SDK/WorkManagement.Contracts 4.0.0. Task and aggregate scopes retain their distinct authority checks within that envelope. Upgrade the platform and executing agents together; no legacy execution adapter remains.
 
@@ -74,6 +74,6 @@ extension edit, refresh the matching SHA-256 in `extensions/video-game/extension
 `python3 scripts/verify-bundled-extension.py --self-test`. CI and release jobs verify exact bytes;
 line endings and unexpected source edits cannot bypass provenance checks.
 
-## Project pipelines (3.2.0)
+## Project pipelines (3.3.0)
 
 Propose certified build configurations for owner approval and read current project pipeline status. Review `platform.pipeline.propose.v1`, `platform.pipeline.read.v1` when updating the installation.
