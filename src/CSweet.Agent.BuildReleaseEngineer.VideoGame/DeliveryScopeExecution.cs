@@ -24,6 +24,10 @@ public sealed partial class SpecialistAgent
             {
                 var specification = plan.Branches.Single(x => x.Scope == WorkExecutionScopes.Release && x.RepositoryId == repository.RepositoryId).Build
                     ?? throw new InvalidOperationException("Ask the architect to configure the certified build recipe and packaging target.");
+                var pipeline = await context.Platform.Pipelines.ReadAsync(plan.WorkstreamId, ct);
+                if (pipeline.Definitions.Count == 0 && candidate.Repositories.Count == 1)
+                    await context.Platform.Pipelines.ProposeAsync(new(plan.WorkstreamId, repository.RepositoryId, specification,
+                        specification.TargetKey.Contains("web", StringComparison.OrdinalIgnoreCase) ? "dist" : null, 0), ct);
                 builds.Add(await context.Platform.RequestBuildAsync(new(plan.WorkstreamId, null, specification.ToolchainDefinitionId,
                     specification.ProviderInstallationId, repository.RepositoryId, repository.CandidateCommitSha, specification.RecipeKey,
                     specification.TargetKey, specification.Configuration, 3, $"release-build:{execution.Id:N}:{repository.RepositoryId:N}:{candidate.Digest}"), ct));

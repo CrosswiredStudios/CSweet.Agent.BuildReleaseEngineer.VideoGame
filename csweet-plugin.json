@@ -15,7 +15,7 @@
   },
   "id": "com.csweet.video-game-build-release-engineer",
   "name": "Avery Coleman",
-  "version": "3.1.5",
+  "version": "3.2.0",
   "publisher": {
     "id": "com.csweet",
     "name": "C-Sweet"
@@ -292,6 +292,8 @@
     }
   ],
   "requires": [
+      {"name": "platform.pipeline.propose.v1", "scope": "organization", "purpose": "Propose a reviewed certified pipeline for an assigned repository.", "modelVisible": false},
+      {"name": "platform.pipeline.read.v1", "scope": "organization", "purpose": "Check current pipeline and deployment evidence in assigned projects.", "modelVisible": false},
     {
       "name": "work.delivery.read.v1",
       "scope": "organization",
