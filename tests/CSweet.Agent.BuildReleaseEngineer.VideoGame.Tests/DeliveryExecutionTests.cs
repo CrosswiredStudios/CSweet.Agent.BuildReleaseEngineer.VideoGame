@@ -7,18 +7,29 @@ namespace CSweet.Agent.BuildReleaseEngineer.VideoGame.Tests;
 public sealed class DeliveryExecutionTests
 {
     [Theory, Trait("Category", "AgentHarness")]
-    [InlineData("vite", true)]
+    [InlineData("custom", true)]
+    [InlineData("native", true)]
+    [InlineData("wrong-provider", false)]
     [InlineData("unknown", false)]
     [InlineData("missing", false)]
     [InlineData("paused", false)]
     public async Task PlanningAssessmentProposesOnceAcrossRestart(string scenario, bool expected)
     {
+        var config = JsonSerializer.SerializeToElement(new { mode = "release" });
+        var definition = Guid.NewGuid();
+        var provider = Guid.NewGuid();
+        var target = scenario == "native" ? "desktop" : "web";
+        var root = scenario == "native" ? null : "public";
         var request = new AssessProjectPipeline(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid())
-            { BuildTerms = scenario == "unknown" ? [] : ["vite"] };
-        var config = JsonSerializer.SerializeToElement(new { });
-        var adapter = new EligibleToolchainAdapter(new(Guid.NewGuid(), "node", 1, "Node", "node", "1", "digest",
-            [new("vite.static.v1", ["build"], ["web"], config, [], [])], config, config, [], ["live-web"], DateTimeOffset.UtcNow),
-            new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "web", "image", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), true));
+        {
+            BuildTerms = ["vite", "phaser"],
+            Selection = scenario == "unknown" ? null : new(new(definition,
+                scenario == "wrong-provider" ? Guid.NewGuid() : provider, "team.recipe.v1", target, config), root)
+        };
+        var adapter = new EligibleToolchainAdapter(new(definition, "custom", 1, "Custom", "custom", "1", "digest",
+            [new("team.recipe.v1", ["build"], [target], config, [], [])], config, config, [],
+            root == null ? [] : ["web-static"], DateTimeOffset.UtcNow),
+            new(definition, provider, Guid.NewGuid(), target, "image", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), true));
         var proposals = new List<PipelineDefinition>();
         var runtime = new AgentTestRuntime()
             .RegisterCapability<ReadProjectPipeline, ProjectPipelineSnapshot>(ProjectPipelineCapabilities.Read, (read, _) =>
@@ -31,8 +42,10 @@ public sealed class DeliveryExecutionTests
             {
                 Assert.Equal(request.AssessmentId, p.AssessmentId);
                 Assert.Equal(request.RepositoryId, p.RepositoryId);
-                Assert.Equal("dist", p.WebRoot);
-                Assert.Equal("vite.static.v1", p.Build.RecipeKey);
+                Assert.Equal(root, p.WebRoot);
+                Assert.Equal("team.recipe.v1", p.Build.RecipeKey);
+                Assert.Equal(target, p.Build.TargetKey);
+                Assert.True(JsonElement.DeepEquals(config, p.Build.Configuration));
                 proposals.Add(new(p.RepositoryId, 1, "Proposed", p.Build, p.WebRoot));
                 return Task.FromResult(proposals.Single());
             });
