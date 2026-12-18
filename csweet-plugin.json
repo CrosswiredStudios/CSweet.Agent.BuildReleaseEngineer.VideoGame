@@ -15,7 +15,7 @@
   },
   "id": "com.csweet.video-game-build-release-engineer",
   "name": "Avery Coleman",
-  "version": "3.3.1",
+  "version": "3.4.0",
   "publisher": {
     "id": "com.csweet",
     "name": "C-Sweet"
@@ -331,8 +331,11 @@
   ],
   "requires": [
     {"name": "platform.toolchain.catalog.read.v2", "scope": "organization", "purpose": "Check certified build compatibility.", "modelVisible": false},
-      {"name": "platform.pipeline.propose.v1", "scope": "organization", "purpose": "Propose a reviewed certified pipeline for an assigned repository.", "modelVisible": false},
-      {"name": "platform.pipeline.read.v1", "scope": "organization", "purpose": "Check current pipeline and deployment evidence in assigned projects.", "modelVisible": false},
+    {"name": "compute.provision.v1", "scope": "workstream", "purpose": "Request an ephemeral offline guest for a reviewed repository build within separate compute grants.", "modelVisible": false},
+    {"name": "compute.execute.v1", "scope": "workstream", "purpose": "Run approved build steps on dedicated project guests within separate compute grants.", "modelVisible": false},
+    {"name": "platform.pipeline.software.v1", "scope": "organization", "purpose": "Review exact software only under explicit owner delegation.", "modelVisible": false},
+    {"name": "platform.pipeline.propose.v1", "scope": "organization", "purpose": "Propose a repository pipeline or a retained recipe for assigned work.", "modelVisible": false},
+    {"name": "platform.pipeline.read.v1", "scope": "organization", "purpose": "Check current pipeline and deployment evidence in assigned projects.", "modelVisible": false},
     {
       "name": "work.delivery.read.v1",
       "scope": "organization",
@@ -551,6 +554,7 @@
   ],
   "events": {
     "subscribes": [
+      "com.csweet.pipeline.changed.v1",
       "com.csweet.calendar.reminder-due.v1",
       "com.csweet.work.personal-todo.available.v1",
       "com.csweet.agent.coordination.turn-requested.v1",

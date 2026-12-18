@@ -6,6 +6,18 @@ namespace CSweet.Agent.BuildReleaseEngineer.VideoGame;
 
 public sealed partial class SpecialistAgent
 {
+    public override async Task HandleEventAsync(AgentEventEnvelope message, AgentRuntimeContext context, CancellationToken token)
+    {
+        if (message.EventType == CSweet.WorkManagement.Contracts.ProjectPipelineCapabilities.Changed)
+        {
+            var selection = Settings.GetGuid("llmProviderId") is Guid provider &&
+                Settings.GetString("llmModel") is { Length: > 0 } model ? new AgentLlmSelection(provider, model) : null;
+            await context.Platform.Pipelines.ReviewSoftwareAsync(message, context, selection, token);
+            return;
+        }
+        await base.HandleEventAsync(message, context, token);
+    }
+
     protected override async Task<AgentWorkResult> ExecuteDeliveryScopeAsync(WorkExecutionAssignment assignment,
         AgentRuntimeContext context, CancellationToken ct)
     {
@@ -19,6 +31,8 @@ public sealed partial class SpecialistAgent
             if (plan.Status != "Active" || plan.ScopeRevision != assignment.ScopeRevision || execution.Candidate?.Digest != candidate.Digest ||
                 execution.Stages.Last().AgentInstallationId.ToString() != context.InstallationId)
                 throw new UnauthorizedAccessException("The build assignment or candidate changed.");
+            if (plan.Branches.Any(x => x.Scope == WorkExecutionScopes.Release && x.ReadinessMode == "repository-build"))
+                return await DeliveryBuildReadiness.ExecuteAsync(assignment, context, ct);
             var builds = new List<DeliveryBuildV2>();
             foreach (var repository in candidate.Repositories)
             {
