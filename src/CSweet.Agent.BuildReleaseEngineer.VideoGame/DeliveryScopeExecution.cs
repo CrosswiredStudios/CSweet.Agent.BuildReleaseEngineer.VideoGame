@@ -6,6 +6,25 @@ namespace CSweet.Agent.BuildReleaseEngineer.VideoGame;
 
 public sealed partial class SpecialistAgent
 {
+    protected override Task<AgentWorkResult> ExecuteCapabilityCoreAsync(AgentCapabilityRequest request,
+        AgentRuntimeContext context, CancellationToken token)
+    {
+        if (request.Capability != ProjectPipelineCapabilities.Diagnose)
+            return base.ExecuteCapabilityCoreAsync(request, context, token);
+        token.ThrowIfCancellationRequested();
+        var failure = DeserializePayload<PipelineFailure>(request.Arguments);
+        var action = failure switch
+        {
+            { Retry: 0, FailureCode: "assignment-lease-expired" or "office-unavailable" or
+                "build-final-report-missing" or "runtime-assignment-lease-expired" } => PipelineRecovery.Retry,
+            { FailureCode: "pipeline-declaration-missing" or "pipeline-declaration-invalid",
+                RecipeKey.Length: > 0 } => PipelineRecovery.Repair,
+            { FailureCode: "compilation-failed" or "tests-failed" or "build-command-failed" or "repository-output-failed" } => PipelineRecovery.Repair,
+            _ => PipelineRecovery.Review
+        };
+        return Task.FromResult(AgentWorkResult.Success(new PipelineRecovery(action)));
+    }
+
     public override async Task HandleEventAsync(AgentEventEnvelope message, AgentRuntimeContext context, CancellationToken token)
     {
         if (message.EventType == CSweet.WorkManagement.Contracts.ProjectPipelineCapabilities.Changed)
