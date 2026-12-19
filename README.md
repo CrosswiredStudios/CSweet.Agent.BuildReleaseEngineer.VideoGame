@@ -4,7 +4,7 @@ Owns build configuration, adapter operations, packaging, release-readiness evide
 
 ## Contract
 
-The package is `com.csweet.video-game-build-release-engineer` version 3.5.0.
+The package is `com.csweet.video-game-build-release-engineer` version 3.6.0.
 It handles pipeline assessments and assigned execution work on demand.
 Review the full capability and subscription list in [the manifest](csweet-plugin.json).
 
@@ -51,7 +51,7 @@ Model token settings default to 256,000 context-window tokens (maxContextWindowT
 
 SDK 3.65.0 dispatches authenticated delegation before specialist conversation fallback. The manifest requests delegation, work tracking, directory and conversation reads, personal commitments and model interpretation. These declarations require reviewed grants; existing resource permissions and approval rules still apply. The shared SDK owns coordinator reporting and wake recovery.
 
-## Execution contract (3.5.0)
+## Execution contract (3.6.0)
 
 Execution uses one `work.execution.run` capability and `WorkExecutionAssignment` from SDK/WorkManagement.Contracts 4.0.0. Task and aggregate scopes retain their distinct authority checks within that envelope. Upgrade the platform and executing agents together; no legacy execution adapter remains.
 
@@ -70,7 +70,7 @@ extension edit, refresh the matching SHA-256 in `extensions/video-game/extension
 `python3 scripts/verify-bundled-extension.py --self-test`. CI and release jobs verify exact bytes;
 line endings and unexpected source edits cannot bypass provenance checks.
 
-## Project pipelines (3.5.0)
+## Project pipelines (3.6.0)
 
 When assigned as the project builder, `work.pipeline.diagnose.v1` classifies failed QA builds.
 It recommends repository setup or a code repair, a single retry for a transient interruption,
