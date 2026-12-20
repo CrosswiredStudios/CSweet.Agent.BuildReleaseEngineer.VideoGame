@@ -1,12 +1,12 @@
 # Video Game Build Release Engineer
 
-[Version 3.6.1](releases/3.6.1.md) uses Agent SDK 5.66.0 to retry transient lease renewal failures within the confirmed lease.
+[Version 3.6.2](releases/3.6.2.md) · Document assignments now use the supplied description, constraints, evidence and acceptance criteria. A concise response can use the requested layout without filling unrelated sections. Invalid drafts are distinguished from missing inputs and approval decisions.
 
 Owns build configuration, adapter operations, packaging, release-readiness evidence, and publication proposals.
 
 ## Contract
 
-The package is `com.csweet.video-game-build-release-engineer` version 3.6.1.
+The package is `com.csweet.video-game-build-release-engineer` version 3.6.2.
 It handles pipeline assessments and assigned execution work on demand.
 Review the full capability and subscription list in [the manifest](csweet-plugin.json).
 
@@ -25,7 +25,7 @@ Keep `csweet-plugin.json` at the repository root. Import a reviewed GitHub commi
 clone this repository as an immediate child of C-Sweet's configured local agent catalog. Review
 the exact manifest, grants, activation mode, and source before approving installation.
 
-Built with `CSweet.Agent.SDK` 5.63.0 and the bundled video-game extension source.
+Built with `CSweet.Agent.SDK` 5.68.0 and the bundled video-game extension source.
 
 
 ## Extension ownership and isolated builds
