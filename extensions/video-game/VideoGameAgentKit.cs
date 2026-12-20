@@ -88,24 +88,6 @@ public static class SpecialistAssignmentValidator
     private static bool IsSha256(string value) => value.Length == 64 && value.All(Uri.IsHexDigit);
 }
 
-public static class SubstantiveOutputValidator
-{
-    private static readonly string[] PlaceholderMarkers =
-        ["todo", "tbd", "lorem ipsum", "placeholder", "insert here", "coming soon", "to be decided"];
-
-    public static void RequireSubstantiveMarkdown(string markdown, params string[] requiredSections)
-    {
-        if (string.IsNullOrWhiteSpace(markdown) || markdown.Length < 800)
-            throw new InvalidOperationException("The durable deliverable is too short to be substantive.");
-        var normalized = markdown.ToLowerInvariant();
-        var marker = PlaceholderMarkers.FirstOrDefault(normalized.Contains);
-        if (marker is not null) throw new InvalidOperationException($"The deliverable contains unresolved placeholder text: {marker}.");
-        foreach (var section in requiredSections)
-            if (!normalized.Contains(section.ToLowerInvariant(), StringComparison.Ordinal))
-                throw new InvalidOperationException($"The deliverable is missing required section '{section}'.");
-    }
-}
-
 public sealed class SpecialistBoardReporter(PlatformCapabilityClient platform)
 {
     public Task<WorkItemComment> ProgressAsync(WorkExecutionAssignment assignment, string summary, CancellationToken token) =>
@@ -170,7 +152,6 @@ public abstract class VideoGameSpecialistAgentBase : CSweetAgentBase
     public string DeclaredRoleKey => RoleKey;
     protected abstract string ArtifactTypeKey { get; }
     protected abstract string RolePrompt { get; }
-    protected abstract IReadOnlyList<string> RequiredSections { get; }
     public string PrimaryCapability => WorkManagementCapabilityNames.ExecutionRun;
 
     protected override AgentConfigurationBuilder Configure(AgentConfigurationBuilder builder) => builder
@@ -388,26 +369,13 @@ public abstract class VideoGameSpecialistAgentBase : CSweetAgentBase
             $"{RoleKey} accepted stage {assignment.StageExecutionId:D}, attempt {assignment.AttemptId:D}.", cancellationToken);
         try
         {
-            var grounding = new List<object>();
-            foreach (var input in package.Members)
-            {
-                var document = await context.Platform.Artifacts.GetAsync(input.ArtifactId, cancellationToken);
-                var inputRevision = document.Revisions.SingleOrDefault(x => x.Id == input.AcceptedRevisionId)
-                    ?? throw new InvalidOperationException($"Exact artifact revision {input.AcceptedRevisionId:D} is unavailable.");
-                if (!string.Equals(inputRevision.ContentSha256, input.Sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException($"Artifact revision {input.AcceptedRevisionId:D} no longer matches its assigned hash.");
-                grounding.Add(new { input.TypeKey, input.ArtifactId, RevisionId = input.AcceptedRevisionId, input.Sha256, inputRevision.Content });
-            }
+            var sources = await DocumentEvidence.ReadAsync(canonicalInput.Planning, context, cancellationToken);
             var provider = Settings.GetGuid("llmProviderId")
                 ?? throw new InvalidOperationException("A brokered LLM provider must be configured.");
-            var client = context.CreateChatClient(new AgentLlmSelection(provider, Settings.GetString("llmModel"),
+            using var client = context.CreateChatClient(new AgentLlmSelection(provider, Settings.GetString("llmModel"),
                 new AgentLlmInvocationContext(null, null, $"video-game-specialist:{RoleKey}")));
-            var response = await context.Platform.Calendar.GetResponseAsync(client, [
-                new ChatMessage(ChatRole.System, $"{RolePrompt}\nYou own only {RoleKey} accountability. Produce concrete, testable Markdown with explicit decisions, dependencies, acceptance evidence, and no placeholders. Do not absorb another specialist's accountability."),
-                new ChatMessage(ChatRole.User, $"Authoritative stage instructions:\n{assignment.Instructions}\n\nRequirements:\n{JsonSerializer.Serialize(canonicalInput.Planning.Requirements)}\n\nAcceptance criteria:\n{JsonSerializer.Serialize(canonicalInput.Planning.AcceptanceCriteria)}\n\nExact approved package {package.PackageId:D} v{package.Version} ({package.Sha256}):\n{JsonSerializer.Serialize(grounding)}\n\nPrior outcomes:\n{JsonSerializer.Serialize(assignment.PriorOutcomes)}\n\nExisting evidence:\n{JsonSerializer.Serialize(assignment.Evidence)}")
-            ], ResponseOptions(), cancellationToken);
-            var markdown = response.Text ?? string.Empty;
-            SubstantiveOutputValidator.RequireSubstantiveMarkdown(markdown, RequiredSections.ToArray());
+            var markdown = await DocumentOutput.ComposeAsync(assignment, canonicalInput.Planning, sources,
+                context, client, RoleKey, RolePrompt, ResponseOptions(), cancellationToken);
             var itemTypeKey = assignment.Item.TryGetProperty("typeKey", out var typeKeyElement)
                 ? typeKeyElement.GetString() ?? assignment.StageKey
                 : assignment.StageKey;
@@ -467,7 +435,8 @@ public abstract class VideoGameSpecialistAgentBase : CSweetAgentBase
                 $"specialist-blocked:{assignment.StageExecutionId:N}:{Digest(exception.Message)}", cancellationToken);
             return AgentWorkResult.Success(new WorkExecutionOutcomeV1(
                 assignment.StageExecutionId, assignment.AttemptId, WorkExecutionDispositions.Blocked,
-                "blocked", exception.Message, JsonSerializer.SerializeToElement(new { }), [], [exception.Message]));
+                "blocked", exception.Message, JsonSerializer.SerializeToElement(new { }), [],
+                exception is DocumentDraftException ? [WorkExecutionDiagnostics.DraftCorrectionRequired] : [exception.Message]));
         }
     }
 
