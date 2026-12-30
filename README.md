@@ -1,5 +1,7 @@
 # Video Game Build Release Engineer
 
+[Version 3.7.0](releases/3.7.0.md) uses SDK 5.80.0 for shared ticket discussions and recovery within existing permissions.
+
 [Version 3.6.2](releases/3.6.2.md) · Document assignments now use the supplied description, constraints, evidence and acceptance criteria. A concise response can use the requested layout without filling unrelated sections. Invalid drafts are distinguished from missing inputs and approval decisions.
 
 Owns build configuration, adapter operations, packaging, release-readiness evidence, and publication proposals.
